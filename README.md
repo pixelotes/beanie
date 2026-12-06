@@ -92,6 +92,17 @@ For example, `BEANIE_SEARCH=exa,tavily,duckduckgo` uses Exa, then Tavily, then D
 
 In HTTP mode a client can also send its own Exa key with the `X-Exa-Api-Key` header, which wins over `EXA_API_KEY`.
 
+## Routing without a model (Talos)
+
+Each tool carries `_meta.talos` in `tools/list`: a category and example phrases in Spanish and English, from which [Talos](https://github.com/pixelotes/talos) routes a message to the tool without a language model. MCP keeps `_meta` for data that clients do not show a model, so it costs no tokens in chat clients.
+
+```json
+"_meta": {"talos": {"category": "news",
+                    "examples": {"es": ["qué noticias hay hoy", "…"], "en": ["latest news", "…"]}}}
+```
+
+Categories: `search`, `news`, `encyclopedia`, `web`, `weather`, `time`, `calc`. Talos fills only `query`, `lang`, `text` and `place`, so `web_fetch`, `fetch_wikipedia` and `calculate` (which need `url`, `title` or `expression`) carry a category and no examples. For Talos, `web_search` and `search_wikipedia` fall back to `text` when there is no `query`, and `get_weather` to the place named in `text` (`…en Bilbao`) and then to `place`. The routes live in `talos.go`.
+
 ## Security
 
 - No shell commands or code execution: model input never reaches an external process.

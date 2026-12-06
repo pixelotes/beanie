@@ -20,7 +20,7 @@ var version = "dev"
 const startDesc = "Carácter desde el que seguir leyendo si la respuesta anterior se cortó. Por defecto 0."
 
 func tools() []Tool {
-	return []Tool{
+	return withTalos([]Tool{
 		newTool("web_fetch", "Leer página web",
 			"Descarga una página web y devuelve su texto principal en Markdown. Úsala cuando el usuario dé una URL o para leer un resultado de web_search.",
 			func(ctx context.Context, a Args) (string, error) {
@@ -36,13 +36,14 @@ func tools() []Tool {
 		newTool("web_search", "Buscar en la web",
 			"Busca en internet y devuelve títulos, URLs y extractos del contenido de los resultados. Úsala para noticias, datos actuales o cualquier cosa que no sepas.",
 			func(ctx context.Context, a Args) (string, error) {
-				q, err := a.Require("query")
-				if err != nil {
-					return "", err
+				q := firstOf(a, "query", "text")
+				if q == "" {
+					return "", fmt.Errorf("falta el parámetro obligatorio %q", "query")
 				}
 				return webSearch(ctx, q, max(1, min(a.Int("max_results", 6), 10)), a.Bool("include_content", true))
 			},
 			required(str("query", "Términos de búsqueda")),
+			str("text", "El mensaje del usuario tal cual; solo si no hay query."),
 			num("max_results", "Número de resultados (1-10). Por defecto 6."),
 			boolean("include_content", "Leer las 3 primeras páginas y adjuntar un extracto (DuckDuckGo y Jina; Exa y Tavily ya traen extractos). Por defecto true; false para una búsqueda rápida.")),
 
@@ -59,13 +60,14 @@ func tools() []Tool {
 		newTool("search_wikipedia", "Buscar en Wikipedia",
 			"Busca artículos de Wikipedia y devuelve títulos con una descripción breve. Úsala antes de fetch_wikipedia si no conoces el título exacto.",
 			func(ctx context.Context, a Args) (string, error) {
-				q, err := a.Require("query")
-				if err != nil {
-					return "", err
+				q := firstOf(a, "query", "text")
+				if q == "" {
+					return "", fmt.Errorf("falta el parámetro obligatorio %q", "query")
 				}
 				return searchWikipedia(ctx, q, a.String("lang"))
 			},
 			required(str("query", "Qué buscar")),
+			str("text", "El mensaje del usuario tal cual; solo si no hay query."),
 			str("lang", "Código de idioma de Wikipedia (es, en, fr...). Por defecto es.")),
 
 		newTool("fetch_wikipedia", "Leer artículo de Wikipedia",
@@ -85,14 +87,19 @@ func tools() []Tool {
 		newTool("get_weather", "Consultar el tiempo",
 			"Tiempo actual y previsión diaria de una ciudad (Open-Meteo).",
 			func(ctx context.Context, a Args) (string, error) {
-				loc, err := a.Require("location")
-				if err != nil {
-					return "", err
+				loc := firstOf(a, "location")
+				if loc == "" {
+					loc = placeInText(a.String("text"))
+				}
+				if loc == "" {
+					loc = firstOf(a, "place")
 				}
 				return getWeather(ctx, loc, a.Int("days", 3))
 			},
 			required(str("location", "Ciudad, opcionalmente con país: \"Bilbao\" o \"Valencia, Venezuela\"")),
-			num("days", "Días de previsión (1-7). Por defecto 3.")),
+			num("days", "Días de previsión (1-7). Por defecto 3."),
+			str("text", "El mensaje del usuario tal cual; solo si no hay location."),
+			str("place", "El lugar habitual del usuario; solo si no hay location ni lo nombra el mensaje.")),
 
 		newTool("get_datetime", "Fecha y hora",
 			"Fecha, hora y día de la semana actuales. Úsala siempre que la respuesta dependa de qué día es hoy (\"mañana\", \"este año\", edades, plazos).",
@@ -118,7 +125,7 @@ func tools() []Tool {
 				return e + " = " + res, nil
 			},
 			required(str("expression", "Expresión o ecuación"))),
-	}
+	})
 }
 
 func main() {

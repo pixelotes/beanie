@@ -27,6 +27,8 @@ type Tool struct {
 	Description string         `json:"description"`
 	InputSchema map[string]any `json:"inputSchema"`
 	Annotations map[string]any `json:"annotations,omitempty"`
+	// Meta is the tool's `_meta`: data for clients, never shown to a model.
+	Meta map[string]any `json:"_meta,omitempty"`
 
 	handler func(ctx context.Context, a Args) (string, error)
 }
