@@ -29,7 +29,7 @@ var (
 	gnTimestamp = regexp.MustCompile(`data-n-a-ts="(\d+)"`)
 	gnID        = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
-	errGoogleNews = errors.New("Google News no dio la dirección del medio")
+	errGoogleNews = errors.New("no se obtuvo la dirección del medio en Google News")
 )
 
 // googleNewsID returns the article id of a news.google.com link, or "".
