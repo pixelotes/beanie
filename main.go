@@ -28,9 +28,14 @@ func tools() []Tool {
 				if err != nil {
 					return "", err
 				}
-				return webFetch(ctx, u, a.Int("start_index", 0))
+				links := ""
+				if v, ok := a["links"]; ok && v != nil {
+					links = fmt.Sprint(a.Bool("links", false))
+				}
+				return webFetch(ctx, u, links, a.Int("start_index", 0))
 			},
 			required(str("url", "URL completa, con http:// o https://")),
+			boolean("links", "Incluir los enlaces del texto. Por defecto, solo en portadas y listados."),
 			num("start_index", startDesc)),
 
 		newTool("web_search", "Buscar en la web",
@@ -48,14 +53,17 @@ func tools() []Tool {
 			boolean("include_content", "Leer las 3 primeras páginas y adjuntar un extracto (DuckDuckGo y Jina; Exa y Tavily ya traen extractos). Por defecto true; false para una búsqueda rápida.")),
 
 		newTool("news", "Noticias",
-			"Titulares de actualidad con medio y fecha (Google News). Sin query devuelve las noticias destacadas del momento; con query, las noticias sobre ese tema. Úsala para cualquier pregunta sobre noticias o qué está pasando.",
+			"Noticias de actualidad con medio, fecha, enlace y resumen (Google News). Sin query devuelve las noticias destacadas del momento; con query, las noticias sobre ese tema. Úsala para cualquier pregunta sobre noticias o qué está pasando.",
 			func(ctx context.Context, a Args) (string, error) {
-				return news(ctx, a.String("query"), a.String("lang"), a.String("country"), max(1, min(a.Int("max_results", 10), 20)))
+				return news(ctx, a.String("query"), a.String("lang"), a.String("country"), max(1, min(a.Int("max_results", 8), 20)),
+					max(0, min(a.Int("days", 7), 365)), a.Bool("details", true))
 			},
 			str("query", "Tema a buscar. Vacío para los titulares destacados."),
 			str("lang", "Idioma (es, en, fr...). Por defecto es."),
 			str("country", "País en dos letras (ES, MX, AR, US...). Por defecto el del idioma."),
-			num("max_results", "Número de titulares (1-20). Por defecto 10.")),
+			num("max_results", "Número de noticias (1-20). Por defecto 8."),
+			num("days", "Con query, antigüedad máxima en días. Por defecto 7; 0 para no limitar."),
+			boolean("details", "Añadir enlace y resumen. Por defecto true; false para una lista rápida de titulares.")),
 
 		newTool("search_wikipedia", "Buscar en Wikipedia",
 			"Busca artículos de Wikipedia y devuelve títulos con una descripción breve. Úsala antes de fetch_wikipedia si no conoces el título exacto.",

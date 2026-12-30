@@ -11,9 +11,9 @@ Tool descriptions and output are in Spanish, since they are aimed at Spanish-spe
 
 | Tool | What it does | Backend |
 |---|---|---|
-| `web_fetch` | Downloads a page and returns its main text as Markdown | direct |
+| `web_fetch` | Downloads a page and returns its main text as Markdown; front pages and lists keep their links. Wikipedia articles are read through its API | direct |
 | `web_search` | Web search that returns page content, not just links | A chain you choose: Exa, Tavily, Jina, DuckDuckGo Lite (default) |
-| `news` | Current headlines with source and time, or news on a topic | Google News RSS (no API key) |
+| `news` | Current headlines or news on a topic, each with source, time, link and summary | Google News RSS (no API key) |
 | `search_wikipedia` | Searches for articles | Wikipedia API |
 | `fetch_wikipedia` | Reads an article's intro, one section or the whole text | Wikipedia API |
 | `get_weather` | Current weather and a 1–7 day forecast | Open-Meteo (no API key) |
@@ -91,6 +91,12 @@ BEANIE_CORS_ORIGINS=https://chat.example.com ./beanie -transport http
 For example, `BEANIE_SEARCH=exa,tavily,duckduckgo` uses Exa, then Tavily, then DuckDuckGo. With Jina and DuckDuckGo, `include_content: false` skips reading pages for a faster, links-only answer.
 
 In HTTP mode a client can also send its own Exa key with the `X-Exa-Api-Key` header, which wins over `EXA_API_KEY`.
+
+## News
+
+Google News only gives headlines, and its links do not point to the medium. `news` follows each one to the real address and adds the description the page gives of itself, five at a time and within 7 seconds. Google does not document how to follow those links, so this can stop working: a news item that cannot be followed keeps its headline and Google's link. This also happens where Google asks for cookie consent first.
+
+`details: false` returns only the headlines, without those requests. With a topic, `days` limits the age (7 by default); if there is nothing that recent, older news are returned and the answer says so.
 
 ## Routing without a model (Talos)
 

@@ -10,10 +10,14 @@ import (
 	"time"
 )
 
-// news reads the Google News RSS feed: headlines with source and date,
-// either the current top stories or the results for a query.
+// news reads the Google News RSS feed: headlines with source and date, either
+// the current top stories or the results for a query, and adds the address and
+// the summary of each one (googlenews.go).
 
 var newsLangRe = regexp.MustCompile(`^[a-z]{2}$`)
+
+// newsDateRe finds Google's own date operators in a query.
+var newsDateRe = regexp.MustCompile(`(?i)\b(when|after|before):`)
 
 type rssFeed struct {
 	Items []struct {
@@ -27,7 +31,7 @@ type rssFeed struct {
 	} `xml:"channel>item"`
 }
 
-func news(ctx context.Context, query, lang, country string, n int) (string, error) {
+func news(ctx context.Context, query, lang, country string, n, days int, details bool) (string, error) {
 	lang = strings.ToLower(strings.TrimSpace(lang))
 	if lang == "" {
 		lang = "es"
@@ -41,18 +45,24 @@ func news(ctx context.Context, query, lang, country string, n int) (string, erro
 	}
 
 	params := url.Values{"hl": {lang}, "gl": {country}, "ceid": {country + ":" + lang}}
-	feedURL := "https://news.google.com/rss?" + params.Encode()
-	if query = strings.TrimSpace(query); query != "" {
-		params.Set("q", query)
-		feedURL = "https://news.google.com/rss/search?" + params.Encode()
+	query = strings.TrimSpace(query)
+	recent := query != "" && days > 0 && !newsDateRe.MatchString(query)
+	var feed *rssFeed
+	var err error
+	if recent {
+		feed, err = newsFeed(ctx, fmt.Sprintf("%s when:%dd", query, days), params)
+	} else {
+		feed, err = newsFeed(ctx, query, params)
 	}
-	resp, err := get(ctx, feedURL, browserUA, nil)
 	if err != nil {
 		return "", err
 	}
-	var feed rssFeed
-	if err := xml.Unmarshal(resp.body, &feed); err != nil {
-		return "", fmt.Errorf("respuesta de Google News no válida")
+	note := ""
+	if recent && len(feed.Items) == 0 {
+		if feed, err = newsFeed(ctx, query, params); err != nil {
+			return "", err
+		}
+		note = fmt.Sprintf(" (no hay ninguna de los últimos %d días; estas son anteriores)", days)
 	}
 	if len(feed.Items) == 0 {
 		return "No hay noticias para esa búsqueda. Prueba con menos palabras.", nil
@@ -69,7 +79,15 @@ func news(ctx context.Context, query, lang, country string, n int) (string, erro
 	if query == "" {
 		fmt.Fprintf(&b, "Titulares destacados (%s):\n", country)
 	} else {
-		fmt.Fprintf(&b, "Noticias sobre %q:\n", query)
+		fmt.Fprintf(&b, "Noticias sobre %q%s:\n", query, note)
+	}
+	more := make([]newsDetail, len(feed.Items))
+	if details {
+		links := make([]string, len(feed.Items))
+		for i, it := range feed.Items {
+			links[i] = strings.TrimSpace(it.Link)
+		}
+		more = newsDetails(ctx, links)
 	}
 	for i, it := range feed.Items {
 		title := strings.TrimSpace(it.Title)
@@ -90,7 +108,39 @@ func news(ctx context.Context, query, lang, country string, n int) (string, erro
 			fmt.Fprintf(&b, " — %s", strings.Join(meta, ", "))
 		}
 		b.WriteByte('\n')
+		if details {
+			link := more[i].url
+			if link == "" {
+				link = strings.TrimSpace(it.Link) // Google's own: long, but it opens in a browser
+			}
+			if link != "" {
+				fmt.Fprintf(&b, "   %s\n", link)
+			}
+			if more[i].summary != "" {
+				fmt.Fprintf(&b, "   %s\n", more[i].summary)
+			}
+		}
 	}
-	b.WriteString("\nPara ampliar una noticia, búscala con web_search (título + medio).")
+	if details {
+		b.WriteString("\nPara leer una noticia entera, usa web_fetch con su URL.")
+	} else {
+		b.WriteString("\nPara ampliar una noticia, búscala con web_search (título + medio).")
+	}
 	return b.String(), nil
+}
+
+func newsFeed(ctx context.Context, query string, params url.Values) (*rssFeed, error) {
+	feedURL := "https://news.google.com/rss?" + params.Encode()
+	if query != "" {
+		feedURL = "https://news.google.com/rss/search?" + params.Encode() + "&q=" + url.QueryEscape(query)
+	}
+	resp, err := get(ctx, feedURL, browserUA, nil)
+	if err != nil {
+		return nil, err
+	}
+	var feed rssFeed
+	if err := xml.Unmarshal(resp.body, &feed); err != nil {
+		return nil, fmt.Errorf("respuesta de Google News no válida")
+	}
+	return &feed, nil
 }

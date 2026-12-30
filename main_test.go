@@ -51,7 +51,7 @@ func TestHTMLToText(t *testing.T) {
 <article><h1>Título</h1><p>Primer <b>párrafo</b> con&nbsp;texto.<p>Segundo párrafo
 <ul><li>uno<li>dos</ul><table><tr><th>A<th>B<tr><td>1<td>2</table>
 <pre>  code  here</pre><img src=x alt="un gato"></article><footer>pie</footer></body></html>`
-	title, text := htmlToText(parseHTML(page))
+	title, text := htmlToText(parseHTML(page), "https://example.com/", "")
 	if title != "Hola & adiós" {
 		t.Errorf("title = %q", title)
 	}
