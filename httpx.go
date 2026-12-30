@@ -115,6 +115,14 @@ type response struct {
 	finalURL    string
 }
 
+// statusError is an HTTP error reply.
+type statusError struct {
+	code   int
+	status string
+}
+
+func (e *statusError) Error() string { return "el servidor respondió " + e.status }
+
 func get(ctx context.Context, rawURL, ua string, header map[string]string) (*response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
@@ -124,6 +132,11 @@ func get(ctx context.Context, rawURL, ua string, header map[string]string) (*res
 }
 
 func do(req *http.Request, ua string, header map[string]string) (*response, error) {
+	return doLimit(req, ua, header, maxBody)
+}
+
+// doLimit is do with its own cap on how much of the body is read.
+func doLimit(req *http.Request, ua string, header map[string]string, limit int64) (*response, error) {
 	req.Header.Set("User-Agent", ua)
 	req.Header.Set("Accept-Language", "es-ES,es;q=0.9,en;q=0.8")
 	for k, v := range header {
@@ -142,9 +155,9 @@ func do(req *http.Request, ua string, header map[string]string) (*response, erro
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("el servidor respondió %s", resp.Status)
+		return nil, &statusError{resp.StatusCode, resp.Status}
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit))
 	if err != nil {
 		return nil, fmt.Errorf("error leyendo la respuesta: %w", err)
 	}
