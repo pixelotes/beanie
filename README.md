@@ -107,7 +107,7 @@ Each tool carries `_meta.talos` in `tools/list`: a category and example phrases 
                     "examples": {"es": ["qué noticias hay hoy", "…"], "en": ["latest news", "…"]}}}
 ```
 
-Categories: `search`, `news`, `encyclopedia`, `web`, `weather`, `time`, `calc`. Talos fills only `query`, `lang`, `text` and `place`, so `web_fetch`, `fetch_wikipedia` and `calculate` (which need `url`, `title` or `expression`) carry a category and no examples. For Talos, `web_search` and `search_wikipedia` fall back to `text` when there is no `query`, and `get_weather` to the place named in `text` (`…en Bilbao`) and then to `place`. The routes live in `talos.go`.
+Categories: `search`, `news`, `encyclopedia`, `web`, `weather`, `time`, `calc`. Talos fills only `query`, `lang`, `text` and `place`, so `web_fetch`, `fetch_wikipedia` and `calculate` (which need `url`, `title` or `expression`) carry a category and no examples. For Talos, `web_search` and `search_wikipedia` fall back to `text` when there is no `query`, and `get_weather` to the place named in `text` (`…en Bilbao`) and then to `place`. With neither, `get_weather` asks for the city instead of failing: Talos shows the text as it comes. The routes live in `talos.go`.
 
 ## Security
 

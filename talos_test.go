@@ -49,11 +49,27 @@ func TestTalosMetadataIsListed(t *testing.T) {
 
 func TestPlaceInText(t *testing.T) {
 	for text, want := range map[string]string{
-		"qué tiempo hace en Bilbao":           "Bilbao",
-		"¿Va a llover en Madrid mañana?":      "Madrid",
-		"what's the weather like in Seville?": "Seville",
-		"qué tiempo hace hoy":                 "",
-		"necesito paraguas":                   "",
+		"qué tiempo hace en Bilbao":                          "Bilbao",
+		"¿Va a llover en Madrid mañana?":                     "Madrid",
+		"what's the weather like in Seville?":                "Seville",
+		"qué tiempo hace hoy":                                "",
+		"necesito paraguas":                                  "",
+		"qué tiempo hace en Palma de Mallorca pasado mañana": "Palma de Mallorca",
+		"el tiempo en La Coruña este fin de semana":          "La Coruña",
+		"va a llover en Sevilla para el sábado":              "Sevilla",
+		"en Bilbao, ¿qué tiempo hace?":                       "Bilbao",
+		"el tiempo en Valencia, Venezuela":                   "Valencia, Venezuela",
+		"el tiempo en Madrid, mañana":                        "Madrid",
+		"el tiempo de Valencia":                              "Valencia",
+		"el tiempo de mañana":                                "",
+		"previsión para Burgos":                              "Burgos",
+		"el pronóstico para el fin de semana":                "",
+		"va a llover en las próximas horas":                  "",
+		"qué tiempo hace en casa":                            "",
+		"weather in New York on Friday":                      "New York",
+		"will it rain in London this weekend":                "London",
+		"the forecast for the weekend":                       "",
+		"weather the day after tomorrow":                     "",
 	} {
 		if got := placeInText(text); got != want {
 			t.Errorf("placeInText(%q) = %q, want %q", text, got, want)
@@ -66,5 +82,15 @@ func TestTalosArgumentFallbacks(t *testing.T) {
 	// text, then place, before giving up.
 	if got := firstOf(Args{"query": " ", "text": "recetas de lentejas"}, "query", "text"); got != "recetas de lentejas" {
 		t.Errorf("firstOf: %q", got)
+	}
+}
+
+func TestWeatherForTalosAsksForTheCity(t *testing.T) {
+	// Talos shows this text as it comes: no error, in the user's language.
+	for lang, want := range map[string]string{"es": "¿De qué ciudad?", "en": "Which city?", "": "¿De qué ciudad?"} {
+		out, err := weatherForTalos(context.Background(), "va a llover mañana", "", lang, 3)
+		if err != nil || !strings.HasPrefix(out, want) {
+			t.Errorf("lang %q: %q, %v", lang, out, err)
+		}
 	}
 }

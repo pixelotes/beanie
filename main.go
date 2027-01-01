@@ -95,19 +95,17 @@ func tools() []Tool {
 		newTool("get_weather", "Consultar el tiempo",
 			"Tiempo actual y previsión diaria de una ciudad (Open-Meteo).",
 			func(ctx context.Context, a Args) (string, error) {
-				loc := firstOf(a, "location")
-				if loc == "" {
-					loc = placeInText(a.String("text"))
+				loc, days := firstOf(a, "location"), a.Int("days", 3)
+				if loc == "" && (firstOf(a, "text") != "" || firstOf(a, "place") != "") {
+					return weatherForTalos(ctx, a.String("text"), firstOf(a, "place"), a.String("lang"), days)
 				}
-				if loc == "" {
-					loc = firstOf(a, "place")
-				}
-				return getWeather(ctx, loc, a.Int("days", 3))
+				return getWeather(ctx, loc, days)
 			},
 			required(str("location", "Ciudad, opcionalmente con país: \"Bilbao\" o \"Valencia, Venezuela\"")),
 			num("days", "Días de previsión (1-7). Por defecto 3."),
 			str("text", "El mensaje del usuario tal cual; solo si no hay location."),
-			str("place", "El lugar habitual del usuario; solo si no hay location ni lo nombra el mensaje.")),
+			str("place", "El lugar habitual del usuario; solo si no hay location ni lo nombra el mensaje."),
+			str("lang", "Idioma de los avisos cuando se usa text (es o en). Por defecto es.")),
 
 		newTool("get_datetime", "Fecha y hora",
 			"Fecha, hora y día de la semana actuales. Úsala siempre que la respuesta dependa de qué día es hoy (\"mañana\", \"este año\", edades, plazos).",
