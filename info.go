@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -183,6 +184,8 @@ var wmo = map[int]string{
 	95: "tormenta", 96: "tormenta con granizo", 99: "tormenta con granizo fuerte",
 }
 
+var errNoPlace = errors.New("no se encontró la ubicación")
+
 func getWeather(ctx context.Context, location string, days int) (string, error) {
 	location = strings.TrimSpace(location)
 	if location == "" {
@@ -210,7 +213,7 @@ func getWeather(ctx context.Context, location string, days int) (string, error) 
 		return "", fmt.Errorf("respuesta de geocodificación no válida")
 	}
 	if len(g.Results) == 0 {
-		return "", fmt.Errorf("no se encontró la ubicación %q", location)
+		return "", fmt.Errorf("%w %q", errNoPlace, location)
 	}
 	place := g.Results[0]
 	if country = strings.ToLower(strings.TrimSpace(country)); country != "" {
